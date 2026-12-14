@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMC HOSTING</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: #000;
+    color: #e8e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 85% 15%, rgba(123, 92, 255, 0.15), transparent 45%),
+      radial-gradient(circle at 15% 85%, rgba(255, 0, 128, 0.08), transparent 45%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  .header { position: relative; text-align: right; margin-bottom: 36px; }
+
+  .gear {
+    position: absolute; left: 0; top: 4px;
+    width: 38px; height: 38px;
+    background: #1a1a2a; color: #7b5cff;
+    border: 1px solid #333; border-radius: 10px;
+    font-size: 1.1rem; cursor: pointer; transition: all .2s;
+  }
+  .gear:hover { border-color: #7b5cff; box-shadow: 0 0 15px rgba(123,92,255,.35); }
+
+  .amc-logo {
+    font-size: 5rem; font-weight: 900; letter-spacing: 4px;
+    color: #7b5cff; line-height: 1;
+    text-shadow:
+      0 1px 0 #5f44d6, 0 2px 0 #5f44d6, 0 3px 0 #4e37b8, 0 4px 0 #4e37b8,
+      0 5px 0 #3d2b9a, 0 6px 0 #3d2b9a, 0 7px 0 #2c1f7c, 0 8px 0 #2c1f7c,
+      0 10px 18px rgba(123, 92, 255, 0.55), 0 14px 30px rgba(123, 92, 255, 0.35);
+    transform: perspective(600px) rotateX(12deg);
+    transform-origin: right center;
+    display: inline-block; user-select: none;
+  }
+
+  .hosting {
+    font-size: 1.4rem; font-weight: 600; color: #fff;
+    letter-spacing: 3px; margin-top: 10px;
+    text-shadow: 0 2px 8px rgba(123, 92, 255, 0.5);
+  }
+
+  /* ===== Setup card ===== */
+  .setup-card {
+    background: linear-gradient(145deg, #0a0a12, #05050a);
+    border: 1px solid #7b5cff; border-radius: 14px; padding: 18px;
+    box-shadow: 0 0 25px rgba(123,92,255,.15);
+  }
+  .setup-title { color: #7b5cff; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; font-size: .95rem; }
+  .setup-desc { color: #888; font-size: .8rem; line-height: 1.7; margin-bottom: 12px; }
+  .setup-card input {
+    width: 100%; padding: 12px; background: #000; color: #e0e0e8;
+    border: 1px solid #333; border-radius: 8px; font-family: monospace;
+    direction: ltr; margin-bottom: 12px;
+  }
+  .setup-card input:focus { outline: none; border-color: #7b5cff; box-shadow: 0 0 0 2px rgba(123,92,255,.2); }
+  .setup-actions button {
+    width: 100%; padding: 11px; background: linear-gradient(135deg, #7b5cff, #5a3fd6);
+    color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+  }
+  .setup-actions button:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ===== Upload box ===== */
+  .upload-box {
+    width: 100%; aspect-ratio: 1 / 1; max-width: 340px;
+    margin: 0 auto 24px;
+    background: linear-gradient(145deg, #0a0a12, #05050a);
+    border: 2px dashed #333; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.25s ease; position: relative; overflow: hidden;
+  }
+  .upload-box::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(123,92,255,.08), transparent 70%);
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .upload-box:hover {
+    border-color: #7b5cff;
+    box-shadow: 0 0 0 1px rgba(123,92,255,.4), 0 0 30px rgba(123,92,255,.35), inset 0 0 30px rgba(123,92,255,.08);
+    transform: translateY(-2px);
+  }
+  .upload-box:hover::before { opacity: 1; }
+  .upload-box.dragover {
+    border-color: #b399ff;
+    background: linear-gradient(145deg, #12082a, #0a0518);
+    box-shadow: 0 0 0 2px rgba(179,153,255,.6), 0 0 45px rgba(123,92,255,.55);
+  }
+  .upload-box.has-file {
+    border-style: solid; border-color: #7b5cff;
+    background: linear-gradient(145deg, #0f0a24, #0a0618);
+  }
+  .upload-icon {
+    font-size: 3.5rem; margin-bottom: 12px;
+    filter: drop-shadow(0 0 12px rgba(123,92,255,.6)); transition: transform .25s;
+  }
+  .upload-box:hover .upload-icon { transform: scale(1.1) translateY(-4px); }
+  .upload-text { color: #888; font-size: .95rem; font-weight: 500; text-align: center; padding: 0 20px; }
+  .upload-file {
+    margin-top: 10px; color: #7b5cff; font-family: monospace;
+    font-size: .85rem; font-weight: 600; max-width: 90%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 20px;
+  }
+
+  .confirm-btn {
+    display: block; width: 100%; max-width: 340px; margin: 0 auto;
+    padding: 14px 20px; background: linear-gradient(135deg, #7b5cff, #5a3fd6);
+    color: #fff; border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 700; letter-spacing: 2px; cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 20px rgba(123,92,255,.4), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  .confirm-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(123,92,255,.6), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .confirm-btn:active:not(:disabled) { transform: translateY(0); }
+  .confirm-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+  .status { text-align: center; color: #888; font-size: .85rem; margin-top: 16px; min-height: 20px; }
+  .status.error { color: #ff5c8a; }
+  .status.success { color: #7bff9e; }
+
+  .output-wrap {
+    display: none; margin-top: 20px;
+    background: linear-gradient(145deg, #0a0a12, #05050a);
+    border: 1px solid #7b5cff; border-radius: 14px; padding: 16px;
+    box-shadow: 0 0 25px rgba(123,92,255,.2);
+  }
+  .output-wrap.show { display: block; animation: fadeIn .4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .output-label { font-size: .75rem; color: #7b5cff; letter-spacing: 2px; font-weight: 700; margin-bottom: 10px; }
+  .output-code {
+    font-family: 'Consolas', 'Monaco', monospace; font-size: .8rem; color: #c8c8d8;
+    white-space: pre-wrap; word-break: break-all; background: #000;
+    padding: 12px; border-radius: 8px; border: 1px solid #1a1a2a;
+    direction: ltr; text-align: left;
+  }
+  .copy-btn {
+    display: block; width: 100%; margin-top: 12px; padding: 10px;
+    background: #1a1a2a; color: #7b5cff; border: 1px solid #7b5cff;
+    border-radius: 8px; font-size: .85rem; font-weight: 600; cursor: pointer; transition: all .2s;
+  }
+  .copy-btn:hover { background: #7b5cff; color: #fff; }
+
+  @media (max-width: 480px) {
+    .amc-logo { font-size: 3.8rem; }
+    .hosting { font-size: 1.1rem; }
+    .container { padding: 24px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <button class="gear" id="gearBtn" title="GitHub Settings">⚙</button>
+      <div class="amc-logo">AMC</div>
+      <div class="hosting">HOSTING🫦</div>
+    </div>
+
+    <!-- إعداد التوكن -->
+    <div class="setup-card" id="setupCard" style="display:none">
+      <div class="setup-title">GitHub Token</div>
+      <div class="setup-desc">
+        الصق Fine-grained Personal Access Token هنا (صلاحية <b>Contents: Read &amp; write</b> على ريبو السكربتات فقط).
+        يُحفظ في متصفحك فقط ولا يُرفع لأي مكان.
+      </div>
+      <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
+      <div class="setup-actions">
+        <button id="saveTokenBtn">حفظ والتحقق</button>
+      </div>
+    </div>
+
+    <!-- الواجهة الرئيسية -->
+    <div id="mainUI" style="display:none">
+      <div class="upload-box" id="uploadBox">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text" id="uploadText">اضغط لرفع ملف .lua</div>
+        <div class="upload-file" id="fileName"></div>
+      </div>
+      <input type="file" id="fileInput" accept=".lua,.txt,text/plain" style="display:none">
+
+      <button class="confirm-btn" id="confirmBtn" onclick="upload()" disabled>CONFIRM</button>
+
+      <div class="status" id="status"></div>
+
+      <div class="output-wrap" id="outputWrap">
+        <div class="output-label">OUTPUT</div>
+        <div class="output-code" id="outputCode"></div>
+        <button class="copy-btn" onclick="copyOut()">📋 نسخ الكود</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ===== عدّل هذه الأسطر فقط =====
+  const CONFIG = {
+    owner:  "YOUR_GITHUB_USERNAME",   // اسم حسابك على GitHub
+    repo:   "amc-scripts",            // اسم ريبو السكربتات (Public)
+    branch: "main",
+    dir:    "scripts"                 // مجلد داخل الريبو
+  };
+  // ================================
+
+  const TOKEN_KEY = "amc_gh_token";
+  const el = id => document.getElementById(id);
+
+  const setupCard = el('setupCard'), mainUI = el('mainUI'), tokenInput = el('tokenInput');
+  const saveTokenBtn = el('saveTokenBtn'), gearBtn = el('gearBtn');
+  const uploadBox = el('uploadBox'), fileInput = el('fileInput'), fileName = el('fileName');
+  const uploadText = el('uploadText'), confirmBtn = el('confirmBtn'), status = el('status');
+  const outputWrap = el('outputWrap'), outputCode = el('outputCode');
+
+  let currentContent = '';
+  let currentName = '';
+
+  const getToken = () => localStorage.getItem(TOKEN_KEY) || '';
+  const setToken = t => localStorage.setItem(TOKEN_KEY, t);
+  const showSetup = () => { setupCard.style.display = 'block'; mainUI.style.display = 'none'; };
+  const showMain  = () => { setupCard.style.display = 'none';  mainUI.style.display = 'block'; };
+
+  if (getToken()) showMain(); else showSetup();
+
+  gearBtn.addEventListener('click', () => { tokenInput.value = getToken(); showSetup(); });
+
+  saveTokenBtn.addEventListener('click', async () => {
+    const t = tokenInput.value.trim();
+    if (!t) { alert('التوكن فارغ'); return; }
+    saveTokenBtn.disabled = true;
+    saveTokenBtn.textContent = 'جاري التحقق...';
+    try {
+      await validateToken(t);
+      setToken(t);
+      showMain();
+      setStatus('✅ تم حفظ التوكن', 'success');
+    } catch (e) {
+      alert('❌ ' + e.message);
+    } finally {
+      saveTokenBtn.disabled = false;
+      saveTokenBtn.textContent = 'حفظ والتحقق';
+    }
+  });
+
+  async function validateToken(token) {
+    const res = await fetch(`https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}`, {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    if (res.status === 401) throw new Error('التوكن غير صالح (401)');
+    if (res.status === 404) throw new Error('الريبو غير موجود أو التوكن بلا صلاحية (404). تأكد من CONFIG وأن الريبو Public');
+    if (!res.ok) throw new Error('GitHub ' + res.status);
+  }
+
+  // ===== اختيار الملف =====
+  uploadBox.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => { const f = e.target.files[0]; if (f) readFile(f); });
+
+  ['dragenter','dragover'].forEach(ev => uploadBox.addEventListener(ev, e => { e.preventDefault(); uploadBox.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(ev => uploadBox.addEventListener(ev, e => { e.preventDefault(); uploadBox.classList.remove('dragover'); }));
+  uploadBox.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+  function readFile(f) {
+    const r = new FileReader();
+    r.onload = () => {
+      currentContent = r.result;
+      currentName = f.name;
+      fileName.textContent = f.name;
+      uploadText.textContent = 'اضغط لتغيير الملف';
+      uploadBox.classList.add('has-file');
+      confirmBtn.disabled = false;
+      setStatus('✅ تم تحميل الملف، اضغط CONFIRM', 'success');
+      outputWrap.classList.remove('show');
+    };
+    r.onerror = () => setStatus('❌ فشل قراءة الملف', 'error');
+    r.readAsText(f);
+  }
+
+  function setStatus(text, type = '') {
+    status.textContent = text;
+    status.className = 'status' + (type ? ' ' + type : '');
+  }
+
+  // ===== رفع إلى GitHub =====
+  function ghHeaders(token) {
+    return {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+  }
+
+  async function ghGetSha(path, token) {
+    const url = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(CONFIG.branch)}`;
+    const res = await fetch(url, { headers: ghHeaders(token) });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error('GitHub GET ' + res.status);
+    const data = await res.json();
+    return data.sha;
+  }
+
+  async function ghPut(path, content, token) {
+    const sha = await ghGetSha(path, token);
+    const body = {
+      message: `AMC HOSTING: ${sha ? 'update' : 'add'} ${path}`,
+      content: b64(content),
+      branch: CONFIG.branch
+    };
+    if (sha) body.sha = sha;
+
+    const res = await fetch(
+      `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${encodeURI(path)}`,
+      { method: 'PUT', headers: { ...ghHeaders(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    );
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error('GitHub PUT ' + res.status + ' ' + txt.slice(0, 150));
+    }
+  }
+
+  function b64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+
+  function sanitizeName(name) {
+    let n = name.replace(/\.lua$/i, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9_-]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+    if (!n) n = 'script_' + Math.random().toString(16).slice(2, 10);
+    return n + '.lua';
+  }
+
+  async function upload() {
+    if (!currentContent.trim()) { setStatus('⚠️ الملف فارغ!', 'error'); return; }
+    const token = getToken();
+    if (!token) { showSetup(); return; }
+
+    confirmBtn.disabled = true;
+    setStatus('⏳ جاري الرفع إلى GitHub...');
+
+    try {
+      const safeName = sanitizeName(currentName);
+      const path = `${CONFIG.dir}/${safeName}`;
+      await ghPut(path, currentContent, token);
+
+      const rawUrl = `https://raw.githubusercontent.com/${CONFIG.owner}/${CONFIG.repo}/${CONFIG.branch}/${path}`;
+
+      const code =
+`local AMC = "${rawUrl}"
+local source = game:HttpGet(AMC, true)
+loadstring(source)()`;
+
+      outputCode.textContent = code;
+      outputWrap.classList.add('show');
+      setStatus('✅ تم الرفع! انتظر ~10 ثواني قبل التشغيل في روبلوكس', 'success');
+    } catch (e) {
+      setStatus('❌ فشل الرفع: ' + e.message, 'error');
+    } finally {
+      confirmBtn.disabled = false;
+    }
+  }
+
+  function copyOut() {
+    navigator.clipboard.writeText(outputCode.textContent).then(() => {
+      setStatus('📋 تم نسخ الكود!', 'success');
+    });
+  }
+</script>
+</body>
+</html>
