@@ -3,27 +3,39 @@ import re
 import time
 import uuid
 from collections import defaultdict
-from flask import Flask, request, jsonify, abort, Response
-from flask_cors import CORS
 
+from flask import Flask, request, jsonify, abort, Response
+
+# Vercel Blob SDK (اختياري — يعمل تلقائياً إذا كان Blob مربوطاً)
 try:
     from vercel_blob import put as blob_put
     HAS_BLOB = True
-except ImportError:
+except Exception:
+    blob_put = None
     HAS_BLOB = False
 
 app = Flask(__name__)
-CORS(app)
 
-# ===== إعدادات =====
-BLOB_TOKEN = os.environ.get('BLOB_READ_WRITE_TOKEN')
-USE_BLOB = bool(BLOB_TOKEN) and HAS_BLOB
+# ===== الإعدادات =====
+BLOB_TOKEN = os.environ.get('BLOB_READ_WRITE_TOKEN', '')
+USE_BLOB = HAS_BLOB and bool(BLOB_TOKEN)
 
-UPLOAD_DIR = os.environ.get('UPLOAD_DIR', 'scripts')
+# على Vercel: القرص للقراءة فقط ما عدا /tmp
+IS_VERCEL = bool(os.environ.get('VERCEL'))
+DEFAULT_DIR = '/tmp/amc_scripts' if IS_VERCEL else 'scripts'
+UPLOAD_DIR = os.environ.get('UPLOAD_DIR', DEFAULT_DIR)
+
 if not USE_BLOB:
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    try:
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+    except OSError:
+        UPLOAD_DIR = '/tmp/amc_scripts'
+        try:
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+        except OSError:
+            pass
 
-MAX_SIZE     = int(os.environ.get('MAX_SIZE', 1024 * 1024))
+MAX_SIZE     = int(os.environ.get('MAX_SIZE', 1024 * 1024))   # 1MB
 RATE_LIMIT_N = int(os.environ.get('RATE_LIMIT', 20))
 RATE_WINDOW  = int(os.environ.get('RATE_WINDOW', 60))
 
@@ -427,13 +439,14 @@ def health():
     return jsonify({
         'status': 'ok',
         'service': 'AMC HOSTING',
-        'storage': 'vercel-blob' if USE_BLOB else 'local-filesystem'
+        'storage': 'vercel-blob' if USE_BLOB else 'local-filesystem',
+        'blob_sdk': HAS_BLOB,
+        'blob_token_set': bool(BLOB_TOKEN),
     })
 
 
 @app.route('/test.lua')
 def test_lua():
-    """ملف اختبار — استدعيه بـ loadstring للتأكد أن Roblox يشتغل"""
     return Response('print("AMC HOSTING works!")',
                     content_type='text/plain; charset=utf-8')
 
@@ -471,23 +484,29 @@ def upload():
                     'contentType': 'text/plain; charset=utf-8',
                 }
             )
-            return jsonify({'id': script_id, 'url': resp['url']})
+            url = resp.get('url') if isinstance(resp, dict) else getattr(resp, 'url', None)
+            if not url:
+                raise RuntimeError('blob response has no url')
+            return jsonify({'id': script_id, 'url': url})
         except Exception as e:
             return jsonify({'error': f'blob upload failed: {e}'}), 500
 
-    # ===== Fallback: تخزين محلي =====
-    path = os.path.join(UPLOAD_DIR, f'{script_id}.lua')
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(content)
+    # ===== Fallback: تخزين محلي (للتجربة المحلية / Render) =====
+    try:
+        path = os.path.join(UPLOAD_DIR, f'{script_id}.lua')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(content)
+    except OSError:
+        return jsonify({
+            'error': 'storage unavailable: connect Vercel Blob in dashboard '
+                     '(Storage -> Blob -> Connect Project) then redeploy'
+        }), 500
 
     return jsonify({'id': script_id, 'path': f'/s/{script_id}'})
 
 
 @app.route('/s/<script_id>')
 def serve_script(script_id):
-    """يعمل فقط في وضع التخزين المحلي — على Vercel يُستخدم رابط Blob مباشرة"""
-    if USE_BLOB:
-        abort(404)
     if not ID_PATTERN.match(script_id):
         abort(404)
     path = os.path.join(UPLOAD_DIR, f'{script_id}.lua')
